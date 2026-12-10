@@ -22,6 +22,9 @@ const processOk = (process: any): process is ProcessRE =>
   typeof process.pid === 'number' &&
   typeof process.on === 'function'
 
+const normalizeExitCode = (code: string | number | null | undefined) =>
+  typeof code === 'string' ? Number(code) : code
+
 const kExitEmitter = Symbol.for('signal-exit emitter')
 const global: typeof globalThis & { [kExitEmitter]?: Emitter } = globalThis
 const ObjectDefineProperty = Object.defineProperty.bind(Object)
@@ -284,10 +287,14 @@ class SignalExit extends SignalExitBase {
     this.#process.exitCode = code || 0
     /* c8 ignore stop */
 
-    this.#emitter.emit('exit', this.#process.exitCode, null)
+    this.#emitter.emit(
+      'exit',
+      normalizeExitCode(this.#process.exitCode),
+      null
+    )
     return this.#originalProcessReallyExit.call(
       this.#process,
-      this.#process.exitCode
+      normalizeExitCode(this.#process.exitCode)
     )
   }
 
@@ -301,7 +308,11 @@ class SignalExit extends SignalExitBase {
       /* c8 ignore start */
       const ret = og.call(this.#process, ev, ...args)
       /* c8 ignore start */
-      this.#emitter.emit('exit', this.#process.exitCode, null)
+      this.#emitter.emit(
+        'exit',
+        normalizeExitCode(this.#process.exitCode),
+        null
+      )
       /* c8 ignore stop */
       return ret
     } else {

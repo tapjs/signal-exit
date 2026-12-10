@@ -1,4 +1,4 @@
-import { exec } from 'child_process'
+import { exec, spawnSync } from 'child_process'
 import t from 'tap'
 const isWindows = process.platform === 'win32'
 const shell = isWindows ? null : { shell: '/bin/bash' }
@@ -27,6 +27,26 @@ t.test('receives an exit event when process.exit() is called', t => {
     t.match(stdout.toString(), /exited with process\.exit\(\), 32, null/)
     t.end()
   })
+})
+
+t.test('normalizes string-backed process exit codes', t => {
+  const fixture = './test/fixtures/string-exit-code.js'
+  const run = (
+    mode: string,
+    code: string,
+    expected: number,
+    status: number
+  ) => {
+    const result = spawnSync(process.execPath, [fixture, mode, code], {
+      encoding: 'utf8',
+    })
+    t.equal(result.status, status)
+    t.strictSame(JSON.parse(result.stdout), [expected, null])
+  }
+  run('emit', '0x10', 16, 16)
+  run('emit', '1e2', 100, 100)
+  run('reallyExit', '2', 2, 42)
+  t.end()
 })
 
 t.test(
